@@ -329,16 +329,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 760),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 头部
-              Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 头部
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+              child: Row(
                 children: [
                   Icon(Icons.settings_outlined, size: 20, color: theme.colorScheme.primary),
                   const SizedBox(width: 8),
@@ -358,109 +359,110 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+            ),
 
-              // 主内容滚动区
-              Flexible(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: borderColor, width: 1.0),
-                      bottom: BorderSide(color: borderColor, width: 1.0),
-                    ),
+            // 主内容滚动区
+            Flexible(
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: borderColor, width: 1.0),
+                    bottom: BorderSide(color: borderColor, width: 1.0),
                   ),
-                  child: Scrollbar(
+                ),
+                child: Scrollbar(
+                  controller: _dialogScrollController,
+                  thumbVisibility: false,
+                  child: SingleChildScrollView(
                     controller: _dialogScrollController,
-                    thumbVisibility: true,
-                    child: SingleChildScrollView(
-                      controller: _dialogScrollController,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // 1. 通用偏好设置部分
-                          GeneralSettingsSection(
-                            defaultStatus: _defaultStatus,
-                            onDefaultStatusChanged: (val) {
-                              setState(() => _defaultStatus = val);
-                              widget.animeProvider.setDefaultStatus(val);
-                            },
-                            currentLocale: widget.localeProvider?.currentLocaleCode,
-                            onLocaleChanged: widget.localeProvider != null
-                                ? (val) {
-                                    setState(() {});
-                                    widget.localeProvider!.setLocale(val);
-                                  }
-                                : null,
-                            followScreenRotation: _followScreenSelection,
-                            onFollowScreenRotationChanged: (val) async {
-                              setState(() => _followScreenSelection = val);
-                              await widget.animeProvider.storage.saveFollowScreenRotation(val);
-                              if (!val) {
-                                await SystemChrome.setPreferredOrientations([
-                                  DeviceOrientation.portraitUp,
-                                ]);
-                              } else {
-                                await SystemChrome.setPreferredOrientations([
-                                  DeviceOrientation.portraitUp,
-                                  DeviceOrientation.portraitDown,
-                                  DeviceOrientation.landscapeLeft,
-                                  DeviceOrientation.landscapeRight,
-                                ]);
-                              }
-                            },
-                            borderColor: borderColor,
-                          ),
-                          const SizedBox(height: 20),
-                          Divider(color: borderColor, height: 1),
-                          const SizedBox(height: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 1. 通用偏好设置部分
+                        GeneralSettingsSection(
+                          defaultStatus: _defaultStatus,
+                          onDefaultStatusChanged: (val) {
+                            setState(() => _defaultStatus = val);
+                            widget.animeProvider.setDefaultStatus(val);
+                          },
+                          currentLocale: widget.localeProvider?.currentLocaleCode,
+                          onLocaleChanged: widget.localeProvider != null
+                              ? (val) {
+                                  setState(() {});
+                                  widget.localeProvider!.setLocale(val);
+                                }
+                              : null,
+                          followScreenRotation: _followScreenSelection,
+                          onFollowScreenRotationChanged: (val) async {
+                            setState(() => _followScreenSelection = val);
+                            await widget.animeProvider.storage.saveFollowScreenRotation(val);
+                            if (!val) {
+                              await SystemChrome.setPreferredOrientations([
+                                DeviceOrientation.portraitUp,
+                              ]);
+                            } else {
+                              await SystemChrome.setPreferredOrientations([
+                                DeviceOrientation.portraitUp,
+                                DeviceOrientation.portraitDown,
+                                DeviceOrientation.landscapeLeft,
+                                DeviceOrientation.landscapeRight,
+                              ]);
+                            }
+                          },
+                          borderColor: borderColor,
+                        ),
+                        const SizedBox(height: 20),
+                        Divider(color: borderColor, height: 1),
+                        const SizedBox(height: 20),
 
-                          // 2. 云端同步部分
-                          ListenableBuilder(
-                            listenable: widget.animeProvider,
-                            builder: (context, _) {
-                              final provider = widget.animeProvider;
-                              return SyncSettingsSection(
-                                tokenController: _tokenController,
-                                gistIdController: _gistIdController,
-                                autoSync: _autoSync,
-                                onAutoSyncChanged: (val) {
-                                  setState(() => _autoSync = val);
-                                  _saveSyncSettings(showToastMessage: false);
-                                },
-                                isConfigured: provider.syncConfig.isConfigured,
-                                isSyncing: provider.isSyncing,
-                                isTestingSync: _isTestingSync,
-                                isCreatingGist: _isCreatingGist,
-                                lastSyncTime: provider.syncConfig.lastSyncTime,
-                                onTestSync: _testSync,
-                                onCreateGist: _createGist,
-                                onSaveSyncSettings: () => _saveSyncSettings(showToastMessage: true),
-                                onSyncNow: _syncNow,
-                                borderColor: borderColor,
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          Divider(color: borderColor, height: 1),
-                          const SizedBox(height: 20),
+                        // 2. 云端同步部分
+                        ListenableBuilder(
+                          listenable: widget.animeProvider,
+                          builder: (context, _) {
+                            final provider = widget.animeProvider;
+                            return SyncSettingsSection(
+                              tokenController: _tokenController,
+                              gistIdController: _gistIdController,
+                              autoSync: _autoSync,
+                              onAutoSyncChanged: (val) {
+                                setState(() => _autoSync = val);
+                                _saveSyncSettings(showToastMessage: false);
+                              },
+                              isConfigured: provider.syncConfig.isConfigured,
+                              isSyncing: provider.isSyncing,
+                              isTestingSync: _isTestingSync,
+                              isCreatingGist: _isCreatingGist,
+                              lastSyncTime: provider.syncConfig.lastSyncTime,
+                              onTestSync: _testSync,
+                              onCreateGist: _createGist,
+                              onSaveSyncSettings: () => _saveSyncSettings(showToastMessage: true),
+                              onSyncNow: _syncNow,
+                              borderColor: borderColor,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        Divider(color: borderColor, height: 1),
+                        const SizedBox(height: 20),
 
-                          // 3. 本地备份与恢复部分
-                          BackupRestoreSection(
-                            onExportData: _handleExportData,
-                            onImportData: _handleImportData,
-                            onExportTemplate: _handleExportTemplate,
-                            borderColor: borderColor,
-                          ),
-                        ],
-                      ),
+                        // 3. 本地备份与恢复部分
+                        BackupRestoreSection(
+                          onExportData: _handleExportData,
+                          onImportData: _handleImportData,
+                          onExportTemplate: _handleExportTemplate,
+                          borderColor: borderColor,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Align(
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: Align(
                 alignment: Alignment.centerRight,
                 child: ElevatedButton(
                   onPressed: () {
@@ -470,8 +472,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   child: const Text('完成'),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

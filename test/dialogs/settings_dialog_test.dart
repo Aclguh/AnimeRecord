@@ -592,5 +592,31 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, '导入数据'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, '下载模板'), findsOneWidget);
     });
+
+    testWidgets('scrollbar is configured to only show when scrolling and positioned at far right of dialog', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_wrapSettings(provider));
+      await tester.tap(find.text('Open Settings'));
+      await tester.pumpAndSettle();
+
+      final scrollbarFinder = find.byType(Scrollbar);
+      expect(scrollbarFinder, findsOneWidget);
+
+      final scrollbar = tester.widget<Scrollbar>(scrollbarFinder);
+      expect(scrollbar.thumbVisibility, isFalse);
+
+      final dialogCardFinder = find.byWidgetPredicate(
+        (w) => w is ConstrainedBox && w.constraints.maxWidth == 560,
+      );
+      final cardRect = tester.getRect(dialogCardFinder);
+      final scrollbarRect = tester.getRect(scrollbarFinder);
+
+      expect(scrollbarRect.right, equals(cardRect.right));
+      expect(scrollbarRect.left, equals(cardRect.left));
+    });
   });
 }
