@@ -19,6 +19,8 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          # 固定 Flutter 版本，避免 stable 通道升级引入新的弃用类告警导致 CI 波动
+          flutter-version: '3.47.9'
           channel: 'stable'
           cache: true
 
