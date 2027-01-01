@@ -521,4 +521,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String weekBadgeTooltip(String week) {
     return '更新频率：$week';
   }
+
+  @override
+  String get autoShelveSettings => '自动搁置';
+
+  @override
+  String get autoShelveEnabled => '自动搁置长期未看的番剧';
+
+  @override
+  String get autoShelveEnabledSubtitle => '「在看」的番剧超过设定时长没有更新记录时，将自动改为「搁置」';
+
+  @override
+  String get autoShelveDaysLabel => '闲置时长';
+
+  @override
+  String autoShelveDaysOption(int days) {
+    return '$days 天';
+  }
 }

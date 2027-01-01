@@ -30,6 +30,14 @@ abstract interface class IStorageService {
   bool loadFollowScreenRotation();
   Future<void> saveFollowScreenRotation(bool value);
 
+  /// 是否自动搁置长期未更新的「在看」番剧（默认开启）
+  bool loadAutoShelveEnabled();
+  Future<void> saveAutoShelveEnabled(bool value);
+
+  /// 自动搁置闲置天数阈值（默认 30 天）
+  int loadAutoShelveDays();
+  Future<void> saveAutoShelveDays(int days);
+
   SyncConfig loadSyncConfig();
   Future<void> saveSyncConfig(SyncConfig config);
 
@@ -59,6 +67,12 @@ class StorageService implements IStorageService {
   static const String syncAutoKey = 'anime-record-sync-auto';
   static const String syncLastTimeKey = 'anime-record-sync-last-time';
   static const String followScreenRotationKey = 'anime-record-follow-screen-rotation';
+  static const String autoShelveEnabledKey = 'anime-record-auto-shelve-enabled';
+  static const String autoShelveDaysKey = 'anime-record-auto-shelve-days';
+
+  static const int defaultAutoShelveDays = 30;
+  static const int minAutoShelveDays = 1;
+  static const int maxAutoShelveDays = 365;
 
   static const int dataVersion = 1;
   static const String _tokenFallbackPrefix = 'enc:v1:';
@@ -438,6 +452,35 @@ class StorageService implements IStorageService {
     await _prefs.setBool(followScreenRotationKey, value);
   }
 
+  /// 读取是否开启自动搁置（默认开启）
+  @override
+  bool loadAutoShelveEnabled() {
+    return _prefs.getBool(autoShelveEnabledKey) ?? true;
+  }
+
+  @override
+  Future<void> saveAutoShelveEnabled(bool value) async {
+    await _prefs.setBool(autoShelveEnabledKey, value);
+  }
+
+  /// 读取自动搁置闲置天数阈值（默认 30 天，越界值回退为默认值）
+  @override
+  int loadAutoShelveDays() {
+    final v = _prefs.getInt(autoShelveDaysKey);
+    if (v == null || v < minAutoShelveDays || v > maxAutoShelveDays) {
+      return defaultAutoShelveDays;
+    }
+    return v;
+  }
+
+  @override
+  Future<void> saveAutoShelveDays(int days) async {
+    final clamped = days < minAutoShelveDays
+        ? minAutoShelveDays
+        : (days > maxAutoShelveDays ? maxAutoShelveDays : days);
+    await _prefs.setInt(autoShelveDaysKey, clamped);
+  }
+
   // ============================================
   // 云端同步配置（敏感 Token 通过 SecureStorage 安全加密）
   // ============================================
@@ -498,6 +541,8 @@ class StorageService implements IStorageService {
       'theme': loadTheme(),
       'locale': loadLocale(),
       'followScreenRotation': loadFollowScreenRotation(),
+      'autoShelveEnabled': loadAutoShelveEnabled(),
+      'autoShelveDays': loadAutoShelveDays(),
       'syncConfig': loadSyncConfig().toJson(),
     };
   }
@@ -528,6 +573,12 @@ class StorageService implements IStorageService {
     }
     if (data['followScreenRotation'] is bool) {
       await saveFollowScreenRotation(data['followScreenRotation'] as bool);
+    }
+    if (data['autoShelveEnabled'] is bool) {
+      await saveAutoShelveEnabled(data['autoShelveEnabled'] as bool);
+    }
+    if (data['autoShelveDays'] is int) {
+      await saveAutoShelveDays(data['autoShelveDays'] as int);
     }
     if (data['syncConfig'] is Map) {
       final config = SyncConfig.fromJson(Map<String, dynamic>.from(data['syncConfig'] as Map));

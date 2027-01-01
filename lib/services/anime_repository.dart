@@ -38,6 +38,11 @@ class AnimeRepository extends ChangeNotifier {
     _syncConfig = storage.loadSyncConfig();
     _records = storage.loadRecords();
 
+    // 启动时自动搁置长期未更新记录的「在看」番剧
+    if (_applyAutoShelve() > 0) {
+      unawaited(storage.saveRecords(_records));
+    }
+
     // 如果开启自动同步且已配置，后台静默触发
     if (_syncConfig.autoSync && _syncConfig.isConfigured) {
       Future.delayed(const Duration(milliseconds: 1200), () {
@@ -197,6 +202,66 @@ class AnimeRepository extends ChangeNotifier {
     return storage.loadDefaultStatus();
   }
 
+  bool getAutoShelveEnabled() => storage.loadAutoShelveEnabled();
+
+  int getAutoShelveDays() => storage.loadAutoShelveDays();
+
+  Future<void> setAutoShelveEnabled(bool enabled) async {
+    await storage.saveAutoShelveEnabled(enabled);
+    if (enabled) {
+      await autoShelveStaleWatching();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> setAutoShelveDays(int days) async {
+    await storage.saveAutoShelveDays(days);
+    await autoShelveStaleWatching();
+  }
+
+  /// 将超过闲置阈值的「在看」番剧自动改为「搁置」，返回被搁置的记录数
+  Future<int> autoShelveStaleWatching({DateTime? now}) async {
+    final count = _applyAutoShelve(now: now);
+    if (count > 0) {
+      notifyListeners();
+      await storage.saveRecords(_records);
+    }
+    return count;
+  }
+
+  /// 同步执行自动搁置扫描：以 updatedAt（缺失时回退 createdAt）判定是否超过闲置天数
+  int _applyAutoShelve({DateTime? now}) {
+    if (!storage.loadAutoShelveEnabled()) return 0;
+
+    final days = storage.loadAutoShelveDays();
+    final currentNow = now ?? DateTime.now();
+    final cutoff = currentNow.subtract(Duration(days: days));
+
+    int shelvedCount = 0;
+    List<AnimeRecord>? updatedRecords;
+    for (int i = 0; i < _records.length; i++) {
+      final record = _records[i];
+      if (record.status != AnimeStatus.watching) continue;
+
+      final lastUpdated = DateTime.tryParse(
+        record.updatedAt.isNotEmpty ? record.updatedAt : record.createdAt,
+      );
+      if (lastUpdated == null || lastUpdated.isAfter(cutoff)) continue;
+
+      (updatedRecords ??= List<AnimeRecord>.of(_records))[i] = record.copyWith(
+        status: AnimeStatus.onHold,
+        updatedAt: currentNow.toIso8601String(),
+      );
+      shelvedCount++;
+    }
+
+    if (updatedRecords != null) {
+      _records = updatedRecords;
+    }
+    return shelvedCount;
+  }
+
   Future<void> setSyncConfig(SyncConfig config) async {
     _syncConfig = config;
     await storage.saveSyncConfig(config);
@@ -280,8 +345,9 @@ class AnimeRepository extends ChangeNotifier {
         force: force,
       );
 
-      // 3. 更新本地与墓碑
+      // 3. 更新本地与墓碑（合并后同样应用自动搁置规则）
       _records = mergeResult.mergedRecords;
+      _applyAutoShelve();
       await storage.saveRecords(_records);
       await storage.saveTombstones(mergeResult.mergedTombstones);
 

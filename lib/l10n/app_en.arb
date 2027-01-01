@@ -152,5 +152,10 @@
   "reorderModeDone": "Done reordering",
   "reorderModeStart": "Reorder",
   "airStatusBadgeTooltip": "Air status: {status}",
-  "weekBadgeTooltip": "Schedule: {week}"
+  "weekBadgeTooltip": "Schedule: {week}",
+  "autoShelveSettings": "Auto Shelve",
+  "autoShelveEnabled": "Auto-shelve stale watching anime",
+  "autoShelveEnabledSubtitle": "Automatically move \"Watching\" anime to \"On Hold\" when they have no updates for a while",
+  "autoShelveDaysLabel": "Idle period",
+  "autoShelveDaysOption": "{days} days"
 }

@@ -71,6 +71,7 @@ class _AnimeRecordAppState extends State<AnimeRecordApp> {
     widget.themeProvider.addListener(_onThemeChanged);
     _effectiveLocaleProvider.addListener(_onLocaleChanged);
     _lifecycleListener = AppLifecycleListener(
+      onResume: () => widget.animeProvider.autoShelveStaleWatching(),
       onInactive: () => widget.animeProvider.flushPendingSaves(),
       onPause: () => widget.animeProvider.flushPendingSaves(),
       onDetach: () => widget.animeProvider.flushPendingSaves(),

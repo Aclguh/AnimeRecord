@@ -109,6 +109,27 @@ void main() {
       expect(storage.loadFollowScreenRotation(), isFalse);
       await storage.saveFollowScreenRotation(true);
       expect(storage.loadFollowScreenRotation(), isTrue);
+
+      // 自动搁置偏好：默认开启且闲置阈值为 30 天
+      expect(storage.loadAutoShelveEnabled(), isTrue);
+      expect(storage.loadAutoShelveDays(), 30);
+
+      await storage.saveAutoShelveEnabled(false);
+      expect(storage.loadAutoShelveEnabled(), isFalse);
+      await storage.saveAutoShelveEnabled(true);
+      expect(storage.loadAutoShelveEnabled(), isTrue);
+
+      await storage.saveAutoShelveDays(14);
+      expect(storage.loadAutoShelveDays(), 14);
+
+      // 越界值保存时被钳制，非法存储值读取时回退默认 30 天
+      await storage.saveAutoShelveDays(0);
+      expect(storage.loadAutoShelveDays(), StorageService.minAutoShelveDays);
+      await storage.saveAutoShelveDays(9999);
+      expect(storage.loadAutoShelveDays(), StorageService.maxAutoShelveDays);
+
+      await prefs.setInt(StorageService.autoShelveDaysKey, -5);
+      expect(storage.loadAutoShelveDays(), StorageService.defaultAutoShelveDays);
     });
 
     test('saves and loads sync config with fallback obfuscation', () async {
@@ -163,6 +184,8 @@ void main() {
       await storage.saveTheme('light');
       await storage.saveLocale('en');
       await storage.saveFollowScreenRotation(true);
+      await storage.saveAutoShelveEnabled(false);
+      await storage.saveAutoShelveDays(14);
       await storage.saveDefaultStatus(AnimeStatus.watched);
       await storage.recordDeletedTombstone('tomb_mig_1');
       await storage.saveSyncConfig(const SyncConfig(token: 'ghp_mig', gistId: 'gist_mig', autoSync: true));
@@ -173,6 +196,8 @@ void main() {
       expect(exported['theme'], equals('light'));
       expect(exported['locale'], equals('en'));
       expect(exported['followScreenRotation'], isTrue);
+      expect(exported['autoShelveEnabled'], isFalse);
+      expect(exported['autoShelveDays'], 14);
       expect(exported['defaultStatus'], equals(AnimeStatus.watched));
       expect(exported['tombstones'], isNotNull);
 
@@ -189,6 +214,8 @@ void main() {
       expect(newStorage.loadTheme(), equals('light'));
       expect(newStorage.loadLocale(), equals('en'));
       expect(newStorage.loadFollowScreenRotation(), isTrue);
+      expect(newStorage.loadAutoShelveEnabled(), isFalse);
+      expect(newStorage.loadAutoShelveDays(), 14);
       expect(newStorage.loadDefaultStatus(), equals(AnimeStatus.watched));
       expect(newStorage.getTombstones().containsKey('tomb_mig_1'), isTrue);
     });

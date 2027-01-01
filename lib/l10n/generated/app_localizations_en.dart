@@ -531,4 +531,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String weekBadgeTooltip(String week) {
     return 'Schedule: $week';
   }
+
+  @override
+  String get autoShelveSettings => 'Auto Shelve';
+
+  @override
+  String get autoShelveEnabled => 'Auto-shelve stale watching anime';
+
+  @override
+  String get autoShelveEnabledSubtitle =>
+      'Automatically move \"Watching\" anime to \"On Hold\" when they have no updates for a while';
+
+  @override
+  String get autoShelveDaysLabel => 'Idle period';
+
+  @override
+  String autoShelveDaysOption(int days) {
+    return '$days days';
+  }
 }

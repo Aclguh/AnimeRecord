@@ -162,7 +162,7 @@ void main() {
       await tester.tap(find.text('Open Settings'));
       await tester.pumpAndSettle();
 
-      final switchFinder = find.byType(Switch);
+      final switchFinder = find.byKey(const Key('followScreenRotationSwitch'));
       expect(switchFinder, findsOneWidget);
 
       // Toggle rotation switch
@@ -170,6 +170,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(storage.loadFollowScreenRotation(), isTrue);
+    });
+
+    testWidgets('toggles auto shelve and changes idle days setting', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_wrapSettings(provider));
+      await tester.tap(find.text('Open Settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('自动搁置'), findsOneWidget);
+      expect(find.text('自动搁置长期未看的番剧'), findsOneWidget);
+      final autoShelveSwitch = find.byKey(const Key('autoShelveSwitch'));
+      expect(tester.widget<Switch>(autoShelveSwitch).value, isTrue);
+      expect(provider.getAutoShelveDays(), 30);
+
+      // 修改闲置时长下拉框
+      final daysDropdown = find.byType(DropdownButton<int>);
+      expect(daysDropdown, findsOneWidget);
+      await tester.tap(daysDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7 天').last);
+      await tester.pumpAndSettle();
+      expect(provider.getAutoShelveDays(), 7);
+      expect(storage.loadAutoShelveDays(), 7);
+
+      // 关闭自动搁置开关，下拉框随之隐藏
+      await tester.tap(autoShelveSwitch);
+      await tester.pumpAndSettle();
+      expect(provider.getAutoShelveEnabled(), isFalse);
+      expect(storage.loadAutoShelveEnabled(), isFalse);
+      expect(find.byType(DropdownButton<int>), findsNothing);
     });
 
     testWidgets('tests GitHub Token and Gist connectivity with MockClient', (tester) async {
@@ -572,6 +606,8 @@ void main() {
       final checkboxFinder = find.byType(Checkbox);
       expect(checkboxFinder, findsOneWidget);
 
+      await tester.ensureVisible(checkboxFinder);
+      await tester.pumpAndSettle();
       await tester.tap(checkboxFinder);
       await tester.pumpAndSettle();
 

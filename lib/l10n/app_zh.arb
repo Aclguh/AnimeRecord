@@ -752,5 +752,30 @@
         "type": "String"
       }
     }
+  },
+  "autoShelveSettings": "自动搁置",
+  "@autoShelveSettings": {
+    "description": "自动搁置设置分组标题"
+  },
+  "autoShelveEnabled": "自动搁置长期未看的番剧",
+  "@autoShelveEnabled": {
+    "description": "自动搁置开关标题"
+  },
+  "autoShelveEnabledSubtitle": "「在看」的番剧超过设定时长没有更新记录时，将自动改为「搁置」",
+  "@autoShelveEnabledSubtitle": {
+    "description": "自动搁置开关说明"
+  },
+  "autoShelveDaysLabel": "闲置时长",
+  "@autoShelveDaysLabel": {
+    "description": "自动搁置闲置时长标签"
+  },
+  "autoShelveDaysOption": "{days} 天",
+  "@autoShelveDaysOption": {
+    "description": "自动搁置闲置时长选项",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

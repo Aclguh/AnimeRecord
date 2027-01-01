@@ -135,6 +135,12 @@ class AnimeProvider extends ChangeNotifier {
 
   Future<void> setDefaultStatus(String status) => _repository.setDefaultStatus(status);
   String getDefaultStatus() => _repository.getDefaultStatus();
+  bool getAutoShelveEnabled() => _repository.getAutoShelveEnabled();
+  int getAutoShelveDays() => _repository.getAutoShelveDays();
+  Future<void> setAutoShelveEnabled(bool enabled) => _repository.setAutoShelveEnabled(enabled);
+  Future<void> setAutoShelveDays(int days) => _repository.setAutoShelveDays(days);
+  Future<int> autoShelveStaleWatching({DateTime? now}) =>
+      _repository.autoShelveStaleWatching(now: now);
   Future<void> setSyncConfig(SyncConfig config) => _repository.setSyncConfig(config);
   Future<bool> importRecords(List<AnimeRecord> records, {required bool replace}) =>
       _repository.importRecords(records, replace: replace);

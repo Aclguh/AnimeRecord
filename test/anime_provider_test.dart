@@ -369,4 +369,130 @@ void main() {
       expect(provider.hasPendingSave, isFalse);
     });
   });
+
+  group('Auto Shelve Stale Watching Records', () {
+    AnimeRecord staleRecord({
+      required String id,
+      required String status,
+      required DateTime updatedAt,
+      String title = '番剧',
+    }) {
+      final ts = updatedAt.toIso8601String();
+      return AnimeRecord(
+        id: id,
+        titleZh: title,
+        status: status,
+        episodesWatched: 3,
+        episodesTotal: 12,
+        createdAt: ts,
+        updatedAt: ts,
+      );
+    }
+
+    test('shelves watching records idle for 30 days by default and refreshes updatedAt', () async {
+      final now = DateTime(2026, 3, 1, 12);
+      await storageService.saveRecords([
+        staleRecord(id: 'stale', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 31))),
+        staleRecord(id: 'fresh', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 5))),
+        staleRecord(id: 'want', status: AnimeStatus.wantToWatch, updatedAt: now.subtract(const Duration(days: 90))),
+        staleRecord(id: 'held', status: AnimeStatus.onHold, updatedAt: now.subtract(const Duration(days: 90))),
+      ]);
+
+      // 先关闭自动搁置，避免构造时以真实时钟抢先扫描
+      await storageService.saveAutoShelveEnabled(false);
+      final newProvider = AnimeProvider(storage: storageService);
+      await storageService.saveAutoShelveEnabled(true);
+      final count = await newProvider.autoShelveStaleWatching(now: now);
+
+      expect(count, 1);
+      final byId = {for (final r in newProvider.allRecords) r.id: r};
+      expect(byId['stale']!.status, AnimeStatus.onHold);
+      expect(byId['stale']!.updatedAt, now.toIso8601String());
+      expect(byId['fresh']!.status, AnimeStatus.watching);
+      expect(byId['want']!.status, AnimeStatus.wantToWatch);
+      expect(byId['held']!.status, AnimeStatus.onHold);
+      expect(
+        byId['held']!.updatedAt,
+        now.subtract(const Duration(days: 90)).toIso8601String(),
+      );
+      newProvider.dispose();
+    });
+
+    test('shelves record exactly at threshold and persists to storage', () async {
+      final now = DateTime(2026, 3, 1, 12);
+      await storageService.saveAutoShelveEnabled(false);
+      await storageService.saveRecords([
+        staleRecord(id: 'boundary', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 30))),
+      ]);
+      final newProvider = AnimeProvider(storage: storageService);
+      await storageService.saveAutoShelveEnabled(true);
+
+      await newProvider.autoShelveStaleWatching(now: now);
+
+      expect(newProvider.allRecords.first.status, AnimeStatus.onHold);
+      expect(storageService.loadRecords().first.status, AnimeStatus.onHold);
+      newProvider.dispose();
+    });
+
+    test('auto shelving runs on startup when loading stale records', () async {
+      final now = DateTime.now();
+      await storageService.saveRecords([
+        staleRecord(id: 'startup_stale', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 45))),
+        staleRecord(id: 'startup_fresh', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 2))),
+      ]);
+
+      final newProvider = AnimeProvider(storage: storageService);
+      final byId = {for (final r in newProvider.allRecords) r.id: r};
+      expect(byId['startup_stale']!.status, AnimeStatus.onHold);
+      expect(byId['startup_fresh']!.status, AnimeStatus.watching);
+      newProvider.dispose();
+    });
+
+    test('respects disabled switch and custom idle days', () async {
+      final now = DateTime.now();
+      final record = staleRecord(
+        id: 'idle10',
+        status: AnimeStatus.watching,
+        updatedAt: now.subtract(const Duration(days: 10)),
+      );
+      await storageService.saveAutoShelveEnabled(false);
+      await storageService.saveRecords([record]);
+
+      // 关闭时不搁置，即使阈值调小
+      final disabledProvider = AnimeProvider(storage: storageService);
+      await disabledProvider.setAutoShelveDays(7);
+      expect(disabledProvider.allRecords.first.status, AnimeStatus.watching);
+      disabledProvider.dispose();
+
+      // 重新开启并使用默认 30 天阈值：10 天不满足，保持在看
+      await storageService.saveAutoShelveDays(30);
+      final enabledProvider = AnimeProvider(storage: storageService);
+      await enabledProvider.setAutoShelveEnabled(true);
+      expect(enabledProvider.getAutoShelveEnabled(), isTrue);
+      expect(enabledProvider.allRecords.first.status, AnimeStatus.watching);
+
+      // 将阈值调小为 7 天后立即搁置
+      await enabledProvider.setAutoShelveDays(7);
+      expect(enabledProvider.getAutoShelveDays(), 7);
+      expect(enabledProvider.allRecords.first.status, AnimeStatus.onHold);
+      enabledProvider.dispose();
+    });
+
+    test('disabling auto shelve does not revert already shelved records', () async {
+      final now = DateTime(2026, 3, 1, 12);
+      await storageService.saveAutoShelveEnabled(false);
+      await storageService.saveRecords([
+        staleRecord(id: 'old', status: AnimeStatus.watching, updatedAt: now.subtract(const Duration(days: 40))),
+      ]);
+      final newProvider = AnimeProvider(storage: storageService);
+      await storageService.saveAutoShelveEnabled(true);
+      await newProvider.autoShelveStaleWatching(now: now);
+      expect(newProvider.allRecords.first.status, AnimeStatus.onHold);
+
+      await newProvider.setAutoShelveEnabled(false);
+      expect(newProvider.allRecords.first.status, AnimeStatus.onHold);
+      expect(newProvider.getAutoShelveEnabled(), isFalse);
+      newProvider.dispose();
+    });
+  });
 }

@@ -46,6 +46,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
   late TextEditingController _gistIdController;
   late bool _autoSync;
   late bool _followScreenSelection;
+  late bool _autoShelveEnabled;
+  late int _autoShelveDays;
 
   final ScrollController _dialogScrollController = ScrollController();
 
@@ -61,6 +63,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
     _gistIdController = TextEditingController(text: p.syncConfig.gistId);
     _autoSync = p.syncConfig.autoSync;
     _followScreenSelection = p.storage.loadFollowScreenRotation();
+    _autoShelveEnabled = p.getAutoShelveEnabled();
+    _autoShelveDays = p.getAutoShelveDays();
   }
 
   @override
@@ -410,6 +414,16 @@ class _SettingsDialogState extends State<SettingsDialog> {
                                 DeviceOrientation.landscapeRight,
                               ]);
                             }
+                          },
+                          autoShelveEnabled: _autoShelveEnabled,
+                          onAutoShelveEnabledChanged: (val) async {
+                            setState(() => _autoShelveEnabled = val);
+                            await widget.animeProvider.setAutoShelveEnabled(val);
+                          },
+                          autoShelveDays: _autoShelveDays,
+                          onAutoShelveDaysChanged: (days) async {
+                            setState(() => _autoShelveDays = days);
+                            await widget.animeProvider.setAutoShelveDays(days);
                           },
                           borderColor: borderColor,
                         ),

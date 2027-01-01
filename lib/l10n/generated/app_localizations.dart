@@ -1015,6 +1015,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'更新频率：{week}'**
   String weekBadgeTooltip(String week);
+
+  /// 自动搁置设置分组标题
+  ///
+  /// In zh, this message translates to:
+  /// **'自动搁置'**
+  String get autoShelveSettings;
+
+  /// 自动搁置开关标题
+  ///
+  /// In zh, this message translates to:
+  /// **'自动搁置长期未看的番剧'**
+  String get autoShelveEnabled;
+
+  /// 自动搁置开关说明
+  ///
+  /// In zh, this message translates to:
+  /// **'「在看」的番剧超过设定时长没有更新记录时，将自动改为「搁置」'**
+  String get autoShelveEnabledSubtitle;
+
+  /// 自动搁置闲置时长标签
+  ///
+  /// In zh, this message translates to:
+  /// **'闲置时长'**
+  String get autoShelveDaysLabel;
+
+  /// 自动搁置闲置时长选项
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天'**
+  String autoShelveDaysOption(int days);
 }
 
 class _AppLocalizationsDelegate
